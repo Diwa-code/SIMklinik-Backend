@@ -26,6 +26,10 @@
         <env name="DB_CONNECTION" value="mongodb"/>
         <env name="DB_DATABASE" value="simklinik"/>
         <env name="DB_URL" value=""/>
+        <env name="JWT_SECRET" value="phpunit-only-test-secret-change-in-production"/>
+        <env name="JWT_REFRESH_TTL" value="10080"/>
+        <env name="JWT_REFRESH_IAT" value="true"/>
+        <env name="JWT_SESSION_MAX_LIFETIME" value="43200"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

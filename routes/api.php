@@ -11,16 +11,19 @@ use App\Http\Controllers\PatientController;
 use Illuminate\Support\Facades\Route;
 
 // ==========================================
-// 1. ENDPOINT PUBLIK (Tanpa Token Sanctum)
+// 1. ENDPOINT PUBLIK DAN REFRESH TOKEN
 // ==========================================
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/doctors/register', [DoctorController::class, 'store']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/refresh', [AuthController::class, 'refresh']);
 
 // ==========================================
-// 2. ENDPOINT TERPROTEKSI (Wajib Token Sanctum)
+// 2. ENDPOINT TERPROTEKSI (Wajib JWT)
 // ==========================================
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware('auth:api')->group(function () {
+
+    Route::post('/logout', [AuthController::class, 'logout']);
 
     // ------------------------------------------
     // MODUL PROFIL PASIEN & KELENGKAPAN DATA

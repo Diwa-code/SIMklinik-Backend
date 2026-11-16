@@ -13,7 +13,9 @@ Dokumentasi resmi seluruh endpoint API yang tersedia pada sistem backend SIM Kli
    - [1. Autentikasi & Registrasi](#1-autentikasi--registrasi)
      - `POST /api/register` - Registrasi Pengguna Baru (Pasien / Apoteker)
      - `POST /api/doctors/register` - Registrasi Dokter Baru (Dilindungi Secret Key)
-     - `POST /api/login` - Login Pengguna & Peroleh Token Sanctum
+     - `POST /api/login` - Login Pengguna & Peroleh Token JWT
+     - `POST /api/refresh` - Perbarui Token JWT Aktif
+     - `POST /api/logout` - Logout dan Cabut Token JWT
    - [2. Pendaftaran Antrean & Rekomendasi Poli/Dokter](#2-pendaftaran-antrean--rekomendasi-polidokter)
     - `POST /api/appointments` - Buat Draft Appointment (Tanggal & Keluhan)
     - `POST /api/appointments/recommend` - Rekomendasi Dokter/Jadwal berdasarkan Draft
@@ -49,10 +51,9 @@ Dokumentasi resmi seluruh endpoint API yang tersedia pada sistem backend SIM Kli
 
 - **Base URL:** `http://127.0.0.1:8000/api`
 - **Tipe Data:** `JSON` (`Content-Type: application/json` & `Accept: application/json`)
-- **Autentikasi:** Laravel Sanctum Bearer Token
-  ```http
-  Authorization: Bearer <TOKEN_HASIL_LOGIN>
-  ```
+- **Autentikasi:** JWT dengan skema Bearer.
+  Kirim token pada endpoint terlindungi melalui header Bearer. Access token berlaku default 60 menit; refresh dapat dilakukan selama 7 hari sejak refresh terakhir, dengan batas absolut sesi 30 hari sejak login. Gunakan `POST /api/refresh` saat token hampir/sudah kedaluwarsa dan ganti token lokal dengan token baru; gunakan `POST /api/logout` untuk mencabut token. Klien sebaiknya menjalankan hanya satu request refresh secara bersamaan.
+- **Operasional blacklist:** logout dan rotasi refresh memerlukan blacklist cache. Set `CACHE_STORE=redis` pada deployment yang menyediakan Redis agar pengecekan blacklist pada request terlindungi tidak bergantung pada cache database.
 - **Role Pengguna yang Didukung:**
   - `admin` (Akses manajerial penuh, jadwal dokter, billing, inventaris obat, serta Audit Trail rekam medis)
   - `doctor` (Input SOAP rekam medis, input & ubah jadwal praktik dokter pribadi)
@@ -115,7 +116,7 @@ Untuk menguji fitur secara menyeluruh (end-to-end):
 ### 1. Autentikasi & Registrasi
 
 #### `POST /register`
-Mendaftarkan akun pengguna baru untuk role `patient` (pasien) atau `pharmacist` (apoteker). Setelah registrasi berhasil, sistem langsung mengembalikan token autentikasi Sanctum.
+Mendaftarkan akun pengguna baru untuk role `patient` (pasien) atau `pharmacist` (apoteker). Setelah registrasi berhasil, sistem langsung mengembalikan token autentikasi JWT.
 
 - **Akses:** Publik (Tanpa Token)
 - **Headers:**
@@ -253,7 +254,7 @@ Mendaftarkan akun dokter baru beserta legalitas medisnya (STR & SIP) dan tarif k
 ---
 
 #### `POST /login`
-Masuk ke sistem untuk memperoleh token autentikasi Sanctum Bearer Token.
+Masuk ke sistem untuk memperoleh token autentikasi JWT Bearer Token.
 
 - **Akses:** Publik (Tanpa Token)
 - **Headers:**
@@ -271,7 +272,9 @@ Masuk ke sistem untuk memperoleh token autentikasi Sanctum Bearer Token.
   {
     "status": "success",
     "message": "Login Berhasil",
-    "token": "1|abcdef1234567890...",
+    "token": "eyJ...",
+    "token_type": "Bearer",
+    "expires_in": 3600,
     "user": {
       "id": "6aa60e693fb524a146088433",
       "name": "dr. Andi Wijaya, Sp.PD",
@@ -293,6 +296,22 @@ Masuk ke sistem untuk memperoleh token autentikasi Sanctum Bearer Token.
     "message": "Email atau Password salah"
   }
   ```
+
+#### `POST /refresh`
+Memperbarui token JWT saat access token mendekati atau sudah kedaluwarsa. Refresh dapat dilakukan sampai 7 hari sejak refresh terakhir; batas absolut sesi adalah 30 hari sejak login. Token lama dicabut saat rotasi.
+
+- **Akses:** JWT pada header `Authorization` (token dapat sudah kedaluwarsa selama masih dalam refresh window)
+- **Headers:** `Authorization: Bearer <token>`, `Accept: application/json`
+- **Response Sukses:** token baru, `token_type: "Bearer"`, dan `expires_in` dalam detik.
+- **Response Gagal:** `401 Unauthorized` jika token tidak valid atau sesi berakhir.
+- Klien harus mengganti token lama dengan token baru dan memastikan hanya satu request refresh berjalan pada satu waktu.
+
+#### `POST /logout`
+Mencabut token yang sedang digunakan. Klien juga harus menghapus token dari penyimpanan lokal.
+
+- **Akses:** JWT valid pada header `Authorization`
+- **Headers:** `Authorization: Bearer <token>`, `Accept: application/json`
+- **Response Sukses:** `200 OK`
 
 ---
 

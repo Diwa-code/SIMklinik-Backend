@@ -29,6 +29,11 @@ README.md
 token.md
 pengembangan.md
 /tests
+!/tests/
+/tests/*
+!/tests/Feature/
+/tests/Feature/*
+!/tests/Feature/JwtAuthenticationTest.php
 AGENTS.md
 CLAUDE.md
 /docs
@@ -40,5 +45,4 @@ CLAUDE.md
 /.kilo
 /.mcp.json
 boost.json
-
 

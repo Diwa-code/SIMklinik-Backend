@@ -4,14 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Patient;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use PHPOpenSourceSaver\JWTAuth\Exceptions\JWTException;
+use PHPOpenSourceSaver\JWTAuth\JWTGuard;
 
 class AuthController extends Controller
 {
-    /**
-     * Proses Login Pengguna (Semua Role)
-     */
+    // public function login(Request $request)
     public function login(Request $request)
     {
         // 1. Validasi input
@@ -28,8 +29,10 @@ class AuthController extends Controller
             return response()->json(['message' => 'Email atau Password salah'], 401);
         }
 
-        // 4. Buat Token API
-        $token = $user->createToken('simklinik-token')->plainTextToken;
+        // 4. Terbitkan JWT
+        /** @var JWTGuard $jwtGuard */
+        $jwtGuard = auth('api');
+        $token = $jwtGuard->login($user);
 
         // 5. Siapkan data response berdasarkan Role
         $profile = null;
@@ -45,6 +48,8 @@ class AuthController extends Controller
             'status' => 'success',
             'message' => 'Login Berhasil',
             'token' => $token,
+            'token_type' => 'Bearer',
+            'expires_in' => $jwtGuard->factory()->getTTL() * 60,
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -54,6 +59,55 @@ class AuthController extends Controller
             'profile_data' => $profile,
             'profile_completeness' => $profileCompleteness,
         ], 200);
+    }
+
+    public function refresh(): JsonResponse
+    {
+        /** @var JWTGuard $jwtGuard */
+        $jwtGuard = auth('api');
+
+        try {
+            $token = $jwtGuard->refresh();
+            $jwtGuard->setToken($token);
+
+            $sessionStartedAt = $jwtGuard->getPayload()->get('session_started_at');
+            $sessionMaxLifetime = (int) config('jwt.session_max_lifetime');
+
+            if (
+                ! is_numeric($sessionStartedAt)
+                || now()->timestamp >= (int) $sessionStartedAt + ($sessionMaxLifetime * 60)
+            ) {
+                $jwtGuard->logout();
+
+                return response()->json([
+                    'message' => 'Sesi telah berakhir. Silakan login kembali.',
+                ], 401);
+            }
+        } catch (JWTException $exception) {
+            return response()->json([
+                'message' => 'Token tidak valid atau sesi telah berakhir. Silakan login kembali.',
+            ], 401);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Token berhasil diperbarui.',
+            'token' => $token,
+            'token_type' => 'Bearer',
+            'expires_in' => $jwtGuard->factory()->getTTL() * 60,
+        ]);
+    }
+
+    public function logout(): JsonResponse
+    {
+        /** @var JWTGuard $jwtGuard */
+        $jwtGuard = auth('api');
+        $jwtGuard->logout();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Logout berhasil.',
+        ]);
     }
 
     /**
@@ -116,12 +170,16 @@ class AuthController extends Controller
             $profileCompleteness = $user->getProfileCompleteness();
         }
 
-        $token = $user->createToken('simklinik-token')->plainTextToken;
+        /** @var JWTGuard $jwtGuard */
+        $jwtGuard = auth('api');
+        $token = $jwtGuard->login($user);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Registrasi '.$user->role.' berhasil',
             'token' => $token,
+            'token_type' => 'Bearer',
+            'expires_in' => $jwtGuard->factory()->getTTL() * 60,
             'user' => [
                 'id' => $user->id,
                 'name' => $user->name,
