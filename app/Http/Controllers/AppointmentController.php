@@ -47,8 +47,18 @@ class AppointmentController extends Controller
         }
 
         // Filter dokter tertentu (?doctor_id=...)
+        // Menerima doctors._id maupun users._id (user_id dokter)
         if ($request->filled('doctor_id')) {
-            $query->where('doctor_id', $request->doctor_id);
+            $requestedDoctorId = (string) $request->doctor_id;
+            $doctorDoc = Doctor::find($requestedDoctorId)
+                ?? Doctor::where('user_id', $requestedDoctorId)->first();
+            $resolvedDoctorId = $doctorDoc ? (string) $doctorDoc->_id : $requestedDoctorId;
+            $userDocId = $doctorDoc ? (string) $doctorDoc->user_id : $requestedDoctorId;
+
+            $query->where(function ($q) use ($resolvedDoctorId, $userDocId) {
+                $q->where('doctor_id', $resolvedDoctorId)
+                    ->orWhere('doctor_id', $userDocId);
+            });
         }
 
         $appointments = $query->get();
@@ -186,7 +196,10 @@ class AppointmentController extends Controller
 
         $doctor = Doctor::where('_id', $request->doctor_id)
             ->where('is_active', true)
-            ->first();
+            ->first()
+            ?? Doctor::where('user_id', $request->doctor_id)
+                ->where('is_active', true)
+                ->first();
 
         if (! $doctor) {
             return response()->json([
@@ -195,8 +208,13 @@ class AppointmentController extends Controller
             ], 404);
         }
 
+        $canonicalDoctorId = (string) $doctor->_id;
+
         $schedule = DoctorSchedule::where('_id', $request->doctor_schedule_id)
-            ->where('doctor_id', $request->doctor_id)
+            ->where(function ($q) use ($canonicalDoctorId, $doctor) {
+                $q->where('doctor_id', $canonicalDoctorId)
+                    ->orWhere('doctor_id', (string) $doctor->user_id);
+            })
             ->where('schedule_date', $appointment->date)
             ->where('is_active', true)
             ->first();
@@ -229,7 +247,10 @@ class AppointmentController extends Controller
         }
 
         $existingAppointment = Appointment::where('patient_id', (string) $request->user()->_id)
-            ->where('doctor_id', $request->doctor_id)
+            ->where(function ($q) use ($canonicalDoctorId, $doctor) {
+                $q->where('doctor_id', $canonicalDoctorId)
+                    ->orWhere('doctor_id', (string) $doctor->user_id);
+            })
             ->where('date', $appointment->date)
             ->where('_id', '!=', $appointment->_id)
             ->whereNotIn('status', ['draft', 'cancelled'])
@@ -242,7 +263,10 @@ class AppointmentController extends Controller
             ], 422);
         }
 
-        $lastAppointment = Appointment::where('doctor_id', $request->doctor_id)
+        $lastAppointment = Appointment::where(function ($q) use ($canonicalDoctorId, $doctor) {
+            $q->where('doctor_id', $canonicalDoctorId)
+                ->orWhere('doctor_id', (string) $doctor->user_id);
+        })
             ->where('date', $appointment->date)
             ->whereNotIn('status', ['draft', 'cancelled'])
             ->orderBy('created_at', 'desc')
@@ -368,14 +392,14 @@ class AppointmentController extends Controller
             ->orderBy('start_time')
             ->orderBy('end_time')
             ->get()
-            ->filter(function (DoctorSchedule $schedule) use ($matchedSpecialization): bool {
+            ->filter(function ($schedule) use ($matchedSpecialization): bool {
                 $doctor = $schedule->doctor;
 
                 return $doctor !== null
                     && $doctor->is_active
                     && str_contains(mb_strtolower((string) $doctor->specialization), mb_strtolower($matchedSpecialization));
             })
-            ->map(function (DoctorSchedule $schedule) use ($appointment): DoctorSchedule {
+            ->map(function ($schedule) use ($appointment) {
                 $bookedCount = Appointment::where('doctor_schedule_id', (string) $schedule->_id)
                     ->where('date', $appointment->date)
                     ->whereNotIn('status', ['draft', 'cancelled'])

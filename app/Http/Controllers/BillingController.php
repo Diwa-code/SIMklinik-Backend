@@ -11,13 +11,18 @@ use Illuminate\Http\Request;
 class BillingController extends Controller
 {
     /**
-     * Menampilkan seluruh daftar tagihan (Admin / Apoteker)
+     * Menampilkan tagihan; pasien hanya dapat melihat miliknya sendiri.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $billings = Billing::with(['appointment', 'patient'])
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $query = Billing::with(['appointment', 'patient'])
+            ->orderBy('created_at', 'desc');
+
+        if ($request->user()->role === 'patient') {
+            $query->where('patient_id', (string) $request->user()->_id);
+        }
+
+        $billings = $query->get();
 
         return response()->json([
             'status' => 'success',
@@ -29,9 +34,15 @@ class BillingController extends Controller
     /**
      * Menampilkan detail satu tagihan berdasarkan ID
      */
-    public function show($id)
+    public function show(Request $request, $id)
     {
-        $billing = Billing::with(['appointment', 'patient'])->find($id);
+        $query = Billing::with(['appointment', 'patient']);
+
+        if ($request->user()->role === 'patient') {
+            $query->where('patient_id', (string) $request->user()->_id);
+        }
+
+        $billing = $query->find($id);
 
         if (! $billing) {
             return response()->json([
@@ -69,7 +80,7 @@ class BillingController extends Controller
             ], 404);
         }
 
-        if ($appointment->status === 'draft') {
+        if ($appointment->status !== 'completed') {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Appointment harus dikonfirmasi dan diselesaikan sebelum tagihan dibuat.',

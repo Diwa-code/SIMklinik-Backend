@@ -8,7 +8,19 @@ use App\Http\Controllers\DoctorScheduleController;
 use App\Http\Controllers\MedicalRecordController;
 use App\Http\Controllers\MedicineController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\StaffRegistrationController;
 use Illuminate\Support\Facades\Route;
+
+// ==========================================
+// 0. HEALTH CHECK / ROOT API
+// ==========================================
+Route::get('/', function () {
+    return response()->json([
+        'status' => 'success',
+        'message' => 'SIMKlinik API v1 is ready',
+        'version' => '1.0.0',
+    ]);
+});
 
 // ==========================================
 // 1. ENDPOINT PUBLIK DAN REFRESH TOKEN
@@ -24,6 +36,12 @@ Route::post('/refresh', [AuthController::class, 'refresh']);
 Route::middleware('auth:api')->group(function () {
 
     Route::post('/logout', [AuthController::class, 'logout']);
+
+    // ------------------------------------------
+    // MODUL REGISTRASI STAF KLINIS (Dokter & Apoteker)
+    // ------------------------------------------
+    Route::post('/admin/staff/register', [StaffRegistrationController::class, 'store'])
+        ->middleware('role:admin');
 
     // ------------------------------------------
     // MODUL PROFIL PASIEN & KELENGKAPAN DATA

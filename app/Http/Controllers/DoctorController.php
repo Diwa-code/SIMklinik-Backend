@@ -16,7 +16,13 @@ class DoctorController extends Controller
     {
         // 1. Validasi Header Secret Key agar tidak sembarang orang bisa mendaftar
         $secretKey = $request->header('X-Register-Secret');
-        if ($secretKey !== config('app.doctor_register_secret', 'RAHASIA_KLINIK')) {
+        $expectedSecret = config('app.doctor_register_secret');
+        if (
+            ! is_string($expectedSecret)
+            || $expectedSecret === ''
+            || ! is_string($secretKey)
+            || ! hash_equals($expectedSecret, $secretKey)
+        ) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Unauthorized: Anda tidak memiliki hak akses untuk mendaftarkan dokter.',

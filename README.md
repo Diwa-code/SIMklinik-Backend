@@ -11,7 +11,7 @@ Dokumentasi resmi seluruh endpoint API yang tersedia pada sistem backend SIM Kli
 3. [Alur Rekomendasi Alur Pengujian (Workflow)](#-alur-rekomendasi-alur-pengujian-workflow)
 4. [Daftar Endpoint API](#-daftar-endpoint-api)
    - [1. Autentikasi & Registrasi](#1-autentikasi--registrasi)
-     - `POST /api/register` - Registrasi Pengguna Baru (Pasien / Apoteker)
+     - `POST /api/register` - Registrasi Pasien
      - `POST /api/doctors/register` - Registrasi Dokter Baru (Dilindungi Secret Key)
      - `POST /api/login` - Login Pengguna & Peroleh Token JWT
      - `POST /api/refresh` - Perbarui Token JWT Aktif
@@ -116,7 +116,7 @@ Untuk menguji fitur secara menyeluruh (end-to-end):
 ### 1. Autentikasi & Registrasi
 
 #### `POST /register`
-Mendaftarkan akun pengguna baru untuk role `patient` (pasien) atau `pharmacist` (apoteker). Setelah registrasi berhasil, sistem langsung mengembalikan token autentikasi JWT.
+Mendaftarkan akun pasien secara publik. Role selain `patient` ditolak; akun staf harus dibuat melalui proses administrasi yang terotorisasi. Setelah registrasi berhasil, sistem langsung mengembalikan token autentikasi JWT.
 
 - **Akses:** Publik (Tanpa Token)
 - **Headers:**
@@ -130,7 +130,7 @@ Mendaftarkan akun pengguna baru untuk role `patient` (pasien) atau `pharmacist` 
   | `password` | String | Ya | Kata sandi (min: 6 karakter) |
   | `phone` | String | Ya | Nomor telepon/WhatsApp |
   | `address` | String | Ya | Alamat tempat tinggal |
-  | `role` | String | Tidak | Pilihan: `patient` atau `pharmacist` (default: `patient`) |
+  | `role` | String | Tidak | Hanya `patient` yang diizinkan (default: `patient`) |
   | `nik` | String | Tidak | NIK 16 digit identitas KTP pasien |
   | `bpjs_number` | String | Tidak | Nomor kartu BPJS Kesehatan pasien (13 digit) |
   | `place_of_birth` | String | Tidak | Tempat lahir |
@@ -194,7 +194,7 @@ Mendaftarkan akun dokter baru beserta legalitas medisnya (STR & SIP) dan tarif k
 
 - **Akses:** Publik dengan Secret Header
 - **Headers:**
-  - `X-Register-Secret: RAHASIA_KLINIK` *(Wajib disesuaikan dengan config `app.doctor_register_secret`)*
+  - `X-Register-Secret: <secret>` *(Nilai wajib diatur melalui `DOCTOR_REGISTER_SECRET`; endpoint menolak registrasi jika secret tidak dikonfigurasi.)*
   - `Content-Type: application/json`
   - `Accept: application/json`
 - **Request Body:**
@@ -926,7 +926,7 @@ Menghapus data obat dari inventaris secara permanen. Hanya `admin` yang berhak m
 ### 5. Kasir & Pembayaran (Billing)
 
 #### `GET /billings`
-Menampilkan seluruh riwayat tagihan pembayaran beserta relasi antrean dan pasiennya.
+Menampilkan riwayat tagihan beserta relasi antrean dan pasiennya. Pasien hanya menerima tagihan miliknya sendiri.
 
 - **Akses:** Role `admin`, `pharmacist`, `patient`
 - **Headers:**
@@ -955,7 +955,7 @@ Menampilkan seluruh riwayat tagihan pembayaran beserta relasi antrean dan pasien
 ---
 
 #### `GET /billings/{id}`
-Menampilkan detail satu tagihan berdasarkan ID.
+Menampilkan detail tagihan berdasarkan ID. Pasien hanya dapat melihat tagihan miliknya sendiri; ID tagihan milik pihak lain menghasilkan `404`.
 
 - **Akses:** Role `admin`, `pharmacist`, `patient`
 - **Headers:**
@@ -969,6 +969,7 @@ Menampilkan detail satu tagihan berdasarkan ID.
 
 #### `POST /billings`
 Membuat rekapan rincian tagihan pelayanan pasien. 
+Appointment harus berstatus `completed`; appointment yang belum selesai atau dibatalkan tidak dapat ditagih.
 **Fitur Otomatisasi Terintegrasi:**
 1. Sistem otomatis membaca resep obat pada `MedicalRecord` pasien dan mengkalkulasi `medicine_fee`.
 2. **Keamanan Stok:** Stok obat **BELUM dipotong** pada tahap ini jika status masih `unpaid` (mencegah pengurangan stok fiktif jika pasien batal menebus resep).

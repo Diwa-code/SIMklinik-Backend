@@ -43,14 +43,26 @@ class MedicalRecordController extends Controller
             ], 422);
         }
 
+        if ((string) $appointment->patient_id !== (string) $request->patient_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'ID pasien tidak sesuai dengan appointment.',
+            ], 422);
+        }
+
         $user = $request->user();
 
         // Ambil profil dokter dari koleksi doctors untuk konsistensi relasi doctor_id
         $doctorProfile = Doctor::where('user_id', $user->_id)->first();
         $doctorId = $doctorProfile ? (string) $doctorProfile->_id : (string) $user->_id;
+        $doctorUserId = (string) $user->_id;
 
         // Validasi: pastikan dokter yang mengisi rekam medis adalah dokter yang dituju di antrean
-        if ($doctorProfile && (string) $appointment->doctor_id !== (string) $doctorProfile->_id) {
+        // Mendukung kecocokan baik doctors._id maupun users._id (user_id dokter)
+        $appointmentDoctorId = (string) $appointment->doctor_id;
+        $isAuthorizedDoctor = ($appointmentDoctorId === $doctorId || $appointmentDoctorId === $doctorUserId);
+
+        if (! $isAuthorizedDoctor) {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Akses ditolak: Anda tidak memiliki wewenang untuk mengisi rekam medis antrean dokter lain.',
@@ -60,7 +72,7 @@ class MedicalRecordController extends Controller
         // 3. Simpan data rekam medis (SOAP) ke database MongoDB
         $medicalRecord = MedicalRecord::create([
             'appointment_id' => $request->appointment_id,
-            'patient_id' => $request->patient_id,
+            'patient_id' => (string) $appointment->patient_id,
             'doctor_id' => $doctorId,
             'subjective' => $request->subjective,
             'objective' => $request->objective,
@@ -75,7 +87,7 @@ class MedicalRecordController extends Controller
             'user_id' => (string) $user->_id,
             'user_name' => $user->name,
             'user_role' => $user->role,
-            'patient_id' => (string) $request->patient_id,
+            'patient_id' => (string) $appointment->patient_id,
             'action' => 'create',
             'medical_record_id' => (string) $medicalRecord->_id,
             'ip_address' => $request->ip(),

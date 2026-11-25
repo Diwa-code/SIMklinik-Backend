@@ -121,7 +121,7 @@ class AuthController extends Controller
             'password' => 'required|string|min:6',
             'phone' => 'required|string',
             'address' => 'required|string',
-            'role' => 'sometimes|string|in:patient,pharmacist',
+            'role' => 'sometimes|string|in:patient',
             'nik' => 'sometimes|nullable|string',
             'bpjs_number' => 'sometimes|nullable|string',
             'place_of_birth' => 'sometimes|nullable|string',
@@ -144,7 +144,7 @@ class AuthController extends Controller
             'password' => Hash::make($request->password),
             'phone' => $request->phone,
             'address' => $request->address,
-            'role' => $request->role ?? 'patient',
+            'role' => 'patient',
         ]);
 
         $patientProfile = null;
