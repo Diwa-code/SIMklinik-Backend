@@ -22,12 +22,12 @@ class AppointmentController extends Controller
 
         if ($user->role === 'patient') {
             // Pasien hanya boleh melihat antrean miliknya sendiri
-            $query = Appointment::with(['patient', 'doctor'])
+            $query = Appointment::with(['patient', 'doctor.user'])
                 ->where('patient_id', (string) $user->_id)
                 ->orderBy('created_at', 'desc');
         } else {
             // Dokter dan Admin melihat antrean non-draft
-            $query = Appointment::with(['patient', 'doctor'])
+            $query = Appointment::with(['patient', 'doctor.user'])
                 ->where('status', '!=', 'draft')
                 ->orderBy('date', 'asc')
                 ->orderBy('queue_number', 'asc');

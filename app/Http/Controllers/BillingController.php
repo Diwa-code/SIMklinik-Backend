@@ -72,7 +72,7 @@ class BillingController extends Controller
         ]);
 
         // 1. Validasi keberadaan antrean (appointment)
-        $appointment = Appointment::with('doctor')->find($request->appointment_id);
+        $appointment = Appointment::with('doctor.user')->find($request->appointment_id);
         if (! $appointment) {
             return response()->json([
                 'status' => 'error',

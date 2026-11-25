@@ -102,6 +102,8 @@ class DatabaseSeeder extends Seeder
             ],
         ]);
 
-        $this->command->info('Database SIMRS berhasil diisi dengan data awal!');
+        if ($this->command) {
+            $this->command->info('Database SIMRS berhasil diisi dengan data awal!');
+        }
     }
 }
