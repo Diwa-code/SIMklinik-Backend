@@ -105,9 +105,9 @@ Route::middleware('auth:api')->group(function () {
     // ------------------------------------------
     // MODUL ANTREAN / JANJI TEMU (Appointments)
     // ------------------------------------------
-    // Melihat daftar antrean (pasien lihat miliknya, dokter/admin lihat semua)
+    // Pasien melihat antrean sendiri; apoteker hanya kunjungan selesai.
     Route::get('/appointments', [AppointmentController::class, 'index'])
-        ->middleware('role:patient,doctor,admin');
+        ->middleware('role:patient,doctor,admin,pharmacist');
 
     // Fitur pencarian dokter berdasarkan tanggal dan keluhan (digunakan pasien)
     Route::get('/appointments/available-doctors', [AppointmentController::class, 'getDoctorsByDate'])

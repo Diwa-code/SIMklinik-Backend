@@ -2,130 +2,37 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Medicine;
+use App\Http\Requests\Medicine\StoreMedicineRequest;
+use App\Services\MedicineService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class MedicineController extends Controller
 {
-    /**
-     * Menampilkan daftar inventaris obat di apotek
-     */
-    public function index()
-    {
-        $medicines = Medicine::orderBy('name')->get();
+    public function __construct(private MedicineService $medicineService) {}
 
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Daftar inventaris obat berhasil dimuat',
-            'data' => $medicines,
-        ], 200);
+    public function index(): JsonResponse
+    {
+        return $this->medicineService->index();
     }
 
-    /**
-     * Menampilkan detail satu data obat
-     */
-    public function show($id)
+    public function show($id): JsonResponse
     {
-        $medicine = Medicine::find($id);
-
-        if (! $medicine) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Data obat tidak ditemukan.',
-            ], 404);
-        }
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Detail obat berhasil dimuat',
-            'data' => $medicine,
-        ], 200);
+        return $this->medicineService->show($id);
     }
 
-    /**
-     * Menambah data obat baru beserta batches-nya (Hanya untuk Admin / Apoteker)
-     */
-    public function store(Request $request)
+    public function store(StoreMedicineRequest $request): JsonResponse
     {
-        $request->validate([
-            'name' => 'required|string',
-            'category' => 'required|string',
-            'base_price' => 'required|numeric|min:0',
-            'batches' => 'required|array|min:1',
-            'batches.*.batch_no' => 'required|string',
-            'batches.*.stock' => 'required|integer|min:0',
-            'batches.*.exp_date' => 'required|date',
-        ]);
-
-        $medicine = Medicine::create([
-            'name' => $request->name,
-            'category' => $request->category,
-            'base_price' => $request->base_price,
-            'batches' => $request->batches,
-        ]);
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Obat baru dengan manajemen batch FEFO berhasil ditambahkan',
-            'data' => $medicine,
-        ], 201);
+        return $this->medicineService->store($request);
     }
 
-    /**
-     * Memperbarui data obat atau menambah/mengubah batches (Hanya untuk Admin / Apoteker)
-     */
-    public function update(Request $request, $id)
+    public function update(Request $request, $id): JsonResponse
     {
-        $medicine = Medicine::find($id);
-
-        if (! $medicine) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Data obat tidak ditemukan.',
-            ], 404);
-        }
-
-        $request->validate([
-            'name' => 'sometimes|string',
-            'category' => 'sometimes|string',
-            'base_price' => 'sometimes|numeric|min:0',
-            'batches' => 'sometimes|array|min:1',
-            'batches.*.batch_no' => 'required_with:batches|string',
-            'batches.*.stock' => 'required_with:batches|integer|min:0',
-            'batches.*.exp_date' => 'required_with:batches|date',
-        ]);
-
-        // Update field yang dikirimkan
-        $medicine->update($request->only([
-            'name', 'category', 'base_price', 'batches',
-        ]));
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Data obat dan manajemen batch berhasil diperbarui',
-            'data' => $medicine->fresh(),
-        ], 200);
+        return $this->medicineService->update($request, $id);
     }
 
-    /**
-     * Menghapus data obat dari inventaris (Hanya untuk Admin)
-     */
-    public function destroy($id)
+    public function destroy($id): JsonResponse
     {
-        $medicine = Medicine::find($id);
-
-        if (! $medicine) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Data obat tidak ditemukan.',
-            ], 404);
-        }
-
-        $medicine->delete();
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Data obat berhasil dihapus dari inventaris',
-        ], 200);
+        return $this->medicineService->destroy($id);
     }
 }

@@ -33,6 +33,7 @@ class Billing extends Model
 
     public function patient(): BelongsTo
     {
-        return $this->belongsTo(Patient::class, 'patient_id');
+        // patient_id menyalin ID user dari appointment.
+        return $this->belongsTo(User::class, 'patient_id');
     }
 }

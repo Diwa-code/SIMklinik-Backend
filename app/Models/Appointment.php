@@ -32,7 +32,8 @@ class Appointment extends Model
 
     public function patient(): BelongsTo
     {
-        return $this->belongsTo(Patient::class, 'patient_id');
+        // patient_id menyimpan ID user pasien, bukan ID profil pada koleksi patients.
+        return $this->belongsTo(User::class, 'patient_id');
     }
 
     public function doctor(): BelongsTo
