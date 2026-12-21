@@ -1,4 +1,4 @@
-FROM php:8.3-apache
+FROM php:8.4-apache
 
 # Install system dependencies and required PHP extensions
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -26,10 +26,6 @@ ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
     && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 
-# Render requires listening on port 10000 (or PORT environment variable)
-RUN sed -ri 's/^Listen 80$/Listen 10000/' /etc/apache2/ports.conf \
-    && sed -ri 's/<VirtualHost \*:80>/<VirtualHost *:10000>/' /etc/apache2/sites-available/000-default.conf
-
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
@@ -52,5 +48,15 @@ RUN composer dump-autoload --optimize \
 
 EXPOSE 10000
 
-# Optional startup script or direct apache foreground
-CMD ["apache2-foreground"]
+# Script/Entrypoint untuk menghandle Port dinamis Render ($PORT) dan menjalankan Apache
+COPY <<'EOF' /usr/local/bin/entrypoint.sh
+#!/bin/bash
+PORT="${PORT:-10000}"
+sed -ri "s/Listen [0-9]+/Listen ${PORT}/" /etc/apache2/ports.conf
+sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
+exec apache2-foreground
+EOF
+
+RUN chmod +x /usr/local/bin/entrypoint.sh
+CMD ["/usr/local/bin/entrypoint.sh"]
+
