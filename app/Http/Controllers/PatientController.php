@@ -20,4 +20,9 @@ class PatientController extends Controller
     {
         return $this->patientService->updateProfile($request);
     }
+
+    public function showByStaff(string $id): JsonResponse
+    {
+        return $this->patientService->showByStaff($id);
+    }
 }

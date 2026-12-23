@@ -52,6 +52,9 @@ Route::middleware('auth:api')->group(function () {
     Route::put('/patient/profile', [PatientController::class, 'updateProfile'])
         ->middleware('role:patient');
 
+    Route::get('/patients/{id}/profile', [PatientController::class, 'showByStaff'])
+        ->middleware('role:doctor,pharmacist,admin');
+
     // ------------------------------------------
     // MODUL REKAM MEDIS (Medical Records) & AUDIT TRAIL
     // ------------------------------------------

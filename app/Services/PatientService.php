@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Http\Requests\Patient\UpdatePatientProfileRequest;
+use App\Models\Patient;
 use App\Repositories\PatientRepository;
 use App\Repositories\UserRepository;
 use Illuminate\Http\JsonResponse;
@@ -98,6 +99,44 @@ class PatientService
                 ],
                 'patient_profile' => $this->patientRepository->refresh($patient),
                 'profile_completeness' => $completeness,
+            ],
+        ], 200);
+    }
+
+    public function showByStaff(string $id): JsonResponse
+    {
+        $user = $this->userRepository->find($id);
+
+        if (! $user) {
+            $patientRecord = Patient::find($id);
+            if ($patientRecord) {
+                $user = $patientRecord->user;
+            }
+        }
+
+        if (! $user) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Data pasien tidak ditemukan',
+            ], 404);
+        }
+
+        $patient = $this->patientRepository->findForUser($user);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Profil pasien berhasil dimuat',
+            'data' => [
+                'user' => [
+                    'id' => (string) $user->_id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'phone' => $user->phone,
+                    'address' => $user->address,
+                    'role' => $user->role,
+                ],
+                'patient_profile' => $patient,
+                'profile_completeness' => $user->getProfileCompleteness(),
             ],
         ], 200);
     }

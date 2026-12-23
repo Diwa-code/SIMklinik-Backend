@@ -21,4 +21,9 @@ class UserRepository
     {
         return $user->fresh();
     }
+
+    public function find(string $id): ?User
+    {
+        return User::find($id);
+    }
 }
