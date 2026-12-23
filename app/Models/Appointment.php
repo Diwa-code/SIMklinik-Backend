@@ -28,6 +28,7 @@ class Appointment extends Model
         'last_called_at',
         'returned_to_waiting_at',
         'is_recalled',
+        'ticket_token',
     ];
 
     public function patient(): BelongsTo

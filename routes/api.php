@@ -29,6 +29,7 @@ Route::post('/register', [AuthController::class, 'register']);
 Route::post('/doctors/register', [DoctorController::class, 'store']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/refresh', [AuthController::class, 'refresh']);
+Route::get('/tickets/{id}', [AppointmentController::class, 'ticket']);
 
 // ==========================================
 // 2. ENDPOINT TERPROTEKSI (Wajib JWT)

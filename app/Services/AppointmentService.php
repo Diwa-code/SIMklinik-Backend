@@ -14,6 +14,7 @@ use App\Repositories\DoctorScheduleRepository;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 class AppointmentService
 {
@@ -85,6 +86,20 @@ class AppointmentService
         }
 
         $appointments = $query->get();
+
+        if ($user->role === 'patient') {
+            foreach ($appointments as $appointment) {
+                if ($appointment->status !== 'draft'
+                    && empty($appointment->ticket_token)
+                ) {
+                    $appointment->update([
+                        'ticket_token' => Str::random(48),
+                    ]);
+                }
+            }
+
+            $appointments = $appointments->fresh();
+        }
 
         return response()->json([
             'status' => 'success',
@@ -281,7 +296,10 @@ class AppointmentService
             $queueNumber = 'A-'.str_pad($lastNumber + 1, 3, '0', STR_PAD_LEFT);
         }
 
+        $ticketToken = Str::random(48);
+
         $appointment->update([
+            'ticket_token' => $ticketToken,
             'doctor_id' => (string) $doctor->_id,
             'doctor_schedule_id' => (string) $schedule->_id,
             'practice_start_time' => $schedule->start_time,
@@ -290,10 +308,75 @@ class AppointmentService
             'status' => 'waiting',
         ]);
 
+        $confirmedAppointment = $appointment->fresh()->load(['patient', 'doctor.user']);
+
         return response()->json([
             'status' => 'success',
             'message' => 'Pilihan dokter dan jadwal berhasil dikonfirmasi. Appointment masuk antrean.',
-            'data' => $appointment->fresh(),
+            'data' => $confirmedAppointment,
+        ], 200);
+    }
+
+    public function ticket(Request $request, string $id): JsonResponse
+    {
+        $appointment = $this->appointmentRepository->query()
+            ->with(['patient', 'doctor.user'])
+            ->find($id);
+
+        $ticketToken = (string) $request->query('token', '');
+
+        if (! $appointment instanceof Appointment
+            || empty($appointment->ticket_token)
+            || ! hash_equals((string) $appointment->ticket_token, $ticketToken)
+        ) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Tiket antrean tidak valid atau sudah tidak tersedia.',
+            ], 404);
+        }
+
+        $patient = $appointment->patient;
+        $patientProfile = $patient?->patientProfile()->first();
+        $doctor = $appointment->doctor;
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Tiket antrean berhasil dimuat.',
+            'data' => [
+                'appointment_id' => (string) $appointment->_id,
+                'queue_number' => $appointment->queue_number,
+                'date' => $appointment->date,
+                'practice_start_time' => $appointment->practice_start_time,
+                'practice_end_time' => $appointment->practice_end_time,
+                'complaint' => $appointment->complaint,
+                'guarantor' => $appointment->guarantor,
+                'status' => $appointment->status,
+                'patient' => [
+                    'name' => $patient?->name,
+                    'email' => $patient?->email,
+                    'phone' => $patient?->phone,
+                    'address' => $patient?->address,
+                    'nik' => $patientProfile?->nik,
+                    'bpjs_number' => $patientProfile?->bpjs_number,
+                    'place_of_birth' => $patientProfile?->place_of_birth,
+                    'date_of_birth' => $patientProfile?->date_of_birth,
+                    'gender' => $patientProfile?->gender,
+                    'blood_type' => $patientProfile?->blood_type,
+                    'rhesus' => $patientProfile?->rhesus,
+                    'marital_status' => $patientProfile?->marital_status,
+                    'occupation' => $patientProfile?->occupation,
+                    'allergies' => $patientProfile?->allergies ?? [],
+                    'chronic_diseases' => $patientProfile?->chronic_diseases ?? [],
+                    'emergency_contact_name' => $patientProfile?->emergency_contact_name,
+                    'emergency_contact_phone' => $patientProfile?->emergency_contact_phone,
+                    'emergency_contact_relation' => $patientProfile?->emergency_contact_relation,
+                ],
+                'doctor' => [
+                    'name' => $doctor?->user?->name,
+                    'specialization' => $doctor?->specialization,
+                    'consultation_fee' => $doctor?->consultation_fee,
+                ],
+            ],
         ], 200);
     }
 

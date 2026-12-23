@@ -48,4 +48,9 @@ class AppointmentController extends Controller
     {
         return $this->appointmentService->getDoctorsByDate($request);
     }
+
+    public function ticket(Request $request, string $id): JsonResponse
+    {
+        return $this->appointmentService->ticket($request, $id);
+    }
 }
