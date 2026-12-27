@@ -1,0 +1,1563 @@
+{
+  "info": {
+    "_postman_id": "76eb54aa-10b4-411c-be96-0c8defc3bf6d",
+    "name": "Simklinik",
+    "description": "Koleksi lengkap 34 endpoint RESTful API SIMklinik (Laravel 13 + MongoDB Atlas + JWT).\n\nBase URL default: https://simklinik-backend.onrender.com (ubah variabel `baseUrl` ke http://127.0.0.1:8000 untuk pengujian lokal).\nEndpoint Login, Register, dan Refresh otomatis menyimpan JWT ke variabel `bearerToken`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "59250341",
+    "_collection_link": "https://go.postman.co/collection/59250341-76eb54aa-10b4-411c-be96-0c8defc3bf6d?source=collection_link"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://simklinik-backend.onrender.com",
+      "type": "string"
+    },
+    {
+      "key": "bearerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "doctorRegisterSecret",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patientId",
+      "value": "6ad375157a8ed6d70205f2e5",
+      "type": "string"
+    },
+    {
+      "key": "doctorId",
+      "value": "6ad3779b7a8ed6d70205f2ea",
+      "type": "string"
+    },
+    {
+      "key": "doctorScheduleId",
+      "value": "6ad37a587a8ed6d70205f2ed",
+      "type": "string"
+    },
+    {
+      "key": "appointmentId",
+      "value": "6ad44a3fc43250c4be00a993",
+      "type": "string"
+    },
+    {
+      "key": "medicineId",
+      "value": "6b0d69e24c48832a6905b485",
+      "type": "string"
+    },
+    {
+      "key": "billingId",
+      "value": "6ad44c2dade923d1040b8264",
+      "type": "string"
+    },
+    {
+      "key": "ticketToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Health Check",
+      "item": [
+        {
+          "name": "Health Check API",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api"
+              ]
+            },
+            "description": "Public. Mengecek status kesiapan layanan SIMKlinik API v1."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Auth & Staff",
+      "item": [
+        {
+          "name": "Register Pasien",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "register"
+              ]
+            },
+            "description": "Public. Mendaftarkan akun pasien baru (role otomatis patient). Password di-hash Bcrypt.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"email\": \"budi.baru@simklinik.com\",\n  \"password\": \"password123\",\n  \"phone\": \"081234567890\",\n  \"address\": \"Jl. Tukad Badung No. 135, Denpasar\",\n  \"nik\": \"5171234567890001\",\n  \"bpjs_number\": \"0001234567890\",\n  \"place_of_birth\": \"Denpasar\",\n  \"date_of_birth\": \"1995-08-17\",\n  \"gender\": \"L\",\n  \"blood_type\": \"O\",\n  \"rhesus\": \"+\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const token = json.token || json.access_token || (json.data && (json.data.token || json.data.access_token));",
+                  "if (token) {",
+                  "    pm.collectionVariables.set(\"bearerToken\", token);",
+                  "    console.log(\"Saved bearerToken to collection variables.\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register Dokter (Secret Key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Register-Secret",
+                "value": "{{doctorRegisterSecret}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "register"
+              ]
+            },
+            "description": "Public dengan header X-Register-Secret (sesuai DOCTOR_REGISTER_SECRET di server).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"dr. Andi Wijaya, Sp.PD\",\n  \"email\": \"dokter.baru@simklinik.com\",\n  \"password\": \"password123\",\n  \"str_number\": \"STR-98765432\",\n  \"sip_number\": \"SIP.12345.2026\",\n  \"specialization\": \"Poliklinik Umum\",\n  \"consultation_fee\": 75000,\n  \"gender\": \"L\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Semua Role)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "login"
+              ]
+            },
+            "description": "Public. Mengembalikan JWT token (expires_in: 3600 detik) dan otomatis menyimpan ke variabel bearerToken.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@simklinik.com\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const token = json.token || json.access_token || (json.data && (json.data.token || json.data.access_token));",
+                  "if (token) {",
+                  "    pm.collectionVariables.set(\"bearerToken\", token);",
+                  "    console.log(\"Saved bearerToken to collection variables.\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Refresh Token (JWT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "refresh"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Wajib JWT header. Merotasi token lama dan menerbitkan JWT baru selama masih dalam refresh window (7 hari) & batas sesi (30 hari)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "const token = json.token || json.access_token || (json.data && (json.data.token || json.data.access_token));",
+                  "if (token) {",
+                  "    pm.collectionVariables.set(\"bearerToken\", token);",
+                  "    console.log(\"Saved bearerToken to collection variables.\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout (Revoke JWT)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "logout"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Wajib JWT. Mencabut token saat ini melalui blacklist."
+          },
+          "response": []
+        },
+        {
+          "name": "Register Staf Klinis (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/staff/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "admin",
+                "staff",
+                "register"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin. Mendaftarkan akun staf klinis baru (doctor atau pharmacist). Untuk role doctor, tambahkan str_number, sip_number, dan specialization.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"pharmacist\",\n  \"name\": \"Siti Apoteker, S.Farm\",\n  \"email\": \"apoteker.baru@simklinik.com\",\n  \"password\": \"password123\",\n  \"phone\": \"081298765432\",\n  \"address\": \"Jl. Renon, Denpasar\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2. Patient Profile",
+      "item": [
+        {
+          "name": "Get Profil Pasien Sendiri",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patient/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "patient",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: patient. Melihat profil sendiri dan persentase kelengkapan data (profile_completeness)."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Profil Pasien Sendiri",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patient/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "patient",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: patient. Melengkapi data biodata, medis dasar, dan kontak darurat.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Budi Santoso\",\n  \"phone\": \"081234567890\",\n  \"address\": \"Jl. Raya Puputan No. 88, Denpasar\",\n  \"nik\": \"5171234567890001\",\n  \"bpjs_number\": \"0001234567890\",\n  \"place_of_birth\": \"Denpasar\",\n  \"date_of_birth\": \"1995-08-17\",\n  \"gender\": \"L\",\n  \"blood_type\": \"O\",\n  \"rhesus\": \"+\",\n  \"marital_status\": \"Menikah\",\n  \"occupation\": \"Karyawan Swasta\",\n  \"allergies\": [\n    \"Udang\"\n  ],\n  \"chronic_diseases\": [],\n  \"emergency_contact_name\": \"Siti Rahma\",\n  \"emergency_contact_phone\": \"081298765432\",\n  \"emergency_contact_relation\": \"Pasangan\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Profil Pasien (oleh Staf)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/patients/{{patientId}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "{{patientId}}",
+                "profile"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: doctor, pharmacist, admin. Melihat profil lengkap pasien berdasarkan user_id atau patient profile ID."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3. Doctor Schedules",
+      "item": [
+        {
+          "name": "Lihat Jadwal Aktif Dokter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-schedules/{{doctorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctor-schedules",
+                "{{doctorId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: Semua role (JWT). Menampilkan jadwal praktik aktif dokter."
+          },
+          "response": []
+        },
+        {
+          "name": "Tambah Jadwal Praktik",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-schedules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctor-schedules"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, doctor. Menambah jadwal praktik dokter beserta kuota harian.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor_id\": \"{{doctorId}}\",\n  \"schedule_date\": \"2026-12-28\",\n  \"start_time\": \"08:00\",\n  \"end_time\": \"12:00\",\n  \"quota\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Jadwal Praktik",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-schedules/{{doctorScheduleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctor-schedules",
+                "{{doctorScheduleId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, doctor. Memperbarui tanggal, jam praktik, kuota, atau status aktif jadwal (PUT/PATCH).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"schedule_date\": \"2026-12-28\",\n  \"start_time\": \"09:00\",\n  \"end_time\": \"13:00\",\n  \"quota\": 25,\n  \"is_active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Nonaktifkan Jadwal Praktik",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctor-schedules/{{doctorScheduleId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctor-schedules",
+                "{{doctorScheduleId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, doctor. Menonaktifkan jadwal (is_active=false) untuk menjaga histori."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4. Appointments & Tickets",
+      "item": [
+        {
+          "name": "List Antrean / Appointments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "waiting",
+                  "disabled": true,
+                  "description": "Filter: waiting, called, in_consultation, skipped, completed, cancelled (pisah koma)"
+                },
+                {
+                  "key": "date",
+                  "value": "2026-12-28",
+                  "disabled": true,
+                  "description": "Filter tanggal YYYY-MM-DD"
+                },
+                {
+                  "key": "doctor_id",
+                  "value": "{{doctorId}}",
+                  "disabled": true,
+                  "description": "Filter ID dokter (doctors._id atau users._id)"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: patient (milik sendiri), doctor/admin (non-draft), pharmacist (hanya completed)."
+          },
+          "response": []
+        },
+        {
+          "name": "Buat Draft Janji Temu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: patient. Membuat draft janji temu baru.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-12-28\",\n  \"complaint\": \"Demam tinggi dan sakit tenggorokan\",\n  \"guarantor\": \"Umum\",\n  \"require_complete_profile\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Draft Janji Temu",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/draft",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}",
+                "draft"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: patient. Memperbarui tanggal, keluhan, atau penjamin pada draft milik sendiri.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-12-28\",\n  \"complaint\": \"Batuk pilek dan demam\",\n  \"guarantor\": \"Umum\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cari Dokter & Jadwal Tersedia",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/available-doctors?appointment_id={{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "available-doctors"
+              ],
+              "query": [
+                {
+                  "key": "appointment_id",
+                  "value": "{{appointmentId}}"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: patient. Menampilkan jadwal dokter aktif yang cocok dengan tanggal & keluhan draft."
+          },
+          "response": []
+        },
+        {
+          "name": "Rekomendasi Poliklinik & Dokter",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/recommend",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "recommend"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: patient. Memberikan rekomendasi poliklinik/dokter berdasarkan keluhan pada draft janji temu.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointment_id\": \"{{appointmentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Konfirmasi Janji Temu",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/confirm",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}",
+                "confirm"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: patient. Mengonfirmasi dokter/jadwal dan menerbitkan queue_number serta ticket_token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctor_id\": \"{{doctorId}}\",\n  \"doctor_schedule_id\": \"{{doctorScheduleId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status Antrean",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}",
+                "status"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: doctor, admin. Nilai status: waiting, called, in_consultation, skipped, completed, cancelled.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"called\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cek Tiket Antrean Publik",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{appointmentId}}?token={{ticketToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "tickets",
+                "{{appointmentId}}"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "{{ticketToken}}"
+                }
+              ]
+            },
+            "description": "Public. Melihat tiket antrean berdasarkan ID appointment dan query param token (ticket_token)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5. Medical Records & Audit Logs",
+      "item": [
+        {
+          "name": "Simpan Rekam Medis SOAP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medical-records",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "medical-records"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: doctor. Menyimpan SOAP & resep, mencatat audit log, dan menandai antrean completed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointment_id\": \"{{appointmentId}}\",\n  \"patient_id\": \"{{patientId}}\",\n  \"subjective\": \"Pasien mengeluh nyeri menelan dan demam sejak 2 hari\",\n  \"objective\": \"Suhu 38.3 C, TD 120/80 mmHg, faring hiperemis (+)\",\n  \"assessment\": \"Faringitis Akut\",\n  \"plan\": \"Terapi antibiotik oral, istirahat cukup, dan hidrasi\",\n  \"prescriptions\": [\n    {\n      \"medicine_id\": \"{{medicineId}}\",\n      \"quantity\": 10\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Riwayat Rekam Medis Pasien",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medical-records/patient/{{patientId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "medical-records",
+                "patient",
+                "{{patientId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: patient (hanya miliknya), doctor, admin. Upaya akses tidak sah dicatat ke audit log (403)."
+          },
+          "response": []
+        },
+        {
+          "name": "Audit Log Rekam Medis (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medical-records/audit-logs?per_page=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "medical-records",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "20"
+                },
+                {
+                  "key": "patient_id",
+                  "value": "{{patientId}}",
+                  "disabled": true
+                },
+                {
+                  "key": "user_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "action",
+                  "value": "view_history",
+                  "disabled": true,
+                  "description": "view_history | create | unauthorized_attempt"
+                }
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin. Melihat jejak audit akses rekam medis (mendukung filter dan paginasi per_page)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "6. Medicines (FEFO)",
+      "item": [
+        {
+          "name": "List Inventaris Obat",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicines"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, pharmacist, doctor. Daftar seluruh obat beserta array batch FEFO."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Obat",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/{{medicineId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicines",
+                "{{medicineId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, pharmacist, doctor. Menampilkan detail satu obat dan batch stoknya."
+          },
+          "response": []
+        },
+        {
+          "name": "Tambah Obat & Batch FEFO",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicines"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, pharmacist. Menambah obat baru beserta array batches.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paracetamol 500mg\",\n  \"category\": \"Tablet\",\n  \"base_price\": 5000,\n  \"batches\": [\n    {\n      \"batch_no\": \"BATCH-2026-A1\",\n      \"stock\": 40,\n      \"exp_date\": \"2027-03-15\"\n    },\n    {\n      \"batch_no\": \"BATCH-2027-B2\",\n      \"stock\": 100,\n      \"exp_date\": \"2027-11-20\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Obat / Batch",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/{{medicineId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicines",
+                "{{medicineId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, pharmacist. Memperbarui data obat dan/atau stok batch (PUT/PATCH).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Paracetamol 500mg\",\n  \"category\": \"Tablet\",\n  \"base_price\": 6000,\n  \"batches\": [\n    {\n      \"batch_no\": \"BATCH-2026-A1\",\n      \"stock\": 40,\n      \"exp_date\": \"2027-03-15\"\n    },\n    {\n      \"batch_no\": \"BATCH-2027-B2\",\n      \"stock\": 120,\n      \"exp_date\": \"2027-11-20\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Hapus Obat",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/medicines/{{medicineId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "medicines",
+                "{{medicineId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin. Menghapus data obat dari inventaris."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "7. Billings",
+      "item": [
+        {
+          "name": "List Tagihan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "billings"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, pharmacist, patient (milik sendiri)."
+          },
+          "response": []
+        },
+        {
+          "name": "Detail Tagihan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billings/{{billingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "billings",
+                "{{billingId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, pharmacist, patient (milik sendiri)."
+          },
+          "response": []
+        },
+        {
+          "name": "Buat Tagihan Pasien",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "billings"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, pharmacist. Appointment harus berstatus completed. Untuk BPJS, stok FEFO langsung dipotong.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointment_id\": \"{{appointmentId}}\",\n  \"doctor_fee\": 75000,\n  \"guarantor\": \"Umum\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Status Pembayaran Tagihan",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/billings/{{billingId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "billings",
+                "{{billingId}}"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{bearerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "Role: admin, pharmacist. Nilai payment_status: unpaid, paid, cancelled. Saat paid, stok FEFO dipotong otomatis (PUT/PATCH).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_status\": \"paid\",\n  \"payment_method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
